@@ -1,5 +1,13 @@
 # Project progress
 
+## 2026-12-17 API readability refactor
+
+- Refactored `api/routes/chat.py` so the endpoint only composes the response; SSE envelope state, history conversion, chart-payload validation, stream-mode fallback and iterator cleanup now have named responsibilities.
+- Added explicit type contracts and documentation for the application stream, stable SSE identifiers, sequence numbering and sanitized terminal errors. Existing event names, payloads, ordering and cancellation behavior are preserved.
+- Simplified `api/routes/health.py` by moving its runtime import to module scope and adding an explicit response type.
+- Verification: `EXECBRIEF_MODE=mock .venv/Scripts/python -m pytest apps/backend/tests/contract/test_chat.py -q -p no:cacheprovider` passed with **10 tests**; route modules also passed `compileall`.
+- Broader offline suite reached **49 passed, 2 skipped, 2 failed and 4 errors**. The failures are the previously recorded Hugging Face error-message expectation mismatch; the errors are the previously recorded Windows `pytest` temporary-directory permission issue. No live Supabase or hosted-model verification was attempted.
+
 ## Phase 1 SSE timing diagnosis
 
 - Real Uvicorn endpoint tested with curl.exe -N using scripts/check_mock_stream.py. Without pacing, all text/chart/done events arrived at 0.027 seconds. With optional 400ms mock pacing, first text arrived at 0.410s, line chart at 1.623s, bar chart at 3.655s, and done at 5.677s. The route yields each event directly; no complete-response collection was found. The parser reads response.body incrementally and preserves partial frames.
